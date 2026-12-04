@@ -30,6 +30,7 @@ Usage: noah <command> [flags]
 
 Agent integration
   mcp                  run the MCP server on stdio (what your agent launches)
+  serve                run the MCP server over HTTP (needs NOAH_TOKEN; for containers)
   setup [agent]        print how to connect Claude Code or Cursor
   hook session-start   Claude Code hook: memory protocol + recent memories
   hook stop            Claude Code hook: ask once to save after substantial work
@@ -54,6 +55,7 @@ Maintenance
 Environment
   NOAH_DB        database file           (default ~/.noah/noah.db)
   NOAH_SPACE     force the project space (default: from .noah file, git root or folder)
+  NOAH_TOKEN     bearer token for noah serve (24+ characters, required)
   NOAH_SECRETS   redact | block | off    (default redact)
   NOAH_START_TOKENS  size cap of the session-start context (default 1500)
 
@@ -75,6 +77,8 @@ func run(args []string, in io.Reader, out, errw io.Writer) int {
 	switch cmd {
 	case "mcp":
 		err = c.mcp(rest)
+	case "serve":
+		err = c.serve(rest)
 	case "setup":
 		err = c.setup(rest)
 	case "hook":

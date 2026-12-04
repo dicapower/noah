@@ -4,6 +4,9 @@ All notable changes to noah. Versions follow [Semantic Versioning](https://semve
 
 ## Unreleased
 
+### Added
+- **`noah serve`: the same six tools over HTTP**, for agents that run in containers or on other machines. Opt-in: no other command opens a port. It refuses to start without `NOAH_TOKEN` (24+ characters), checks it on every request, and `/healthz` reveals nothing. Includes a `Dockerfile` (static binary, non-root, database in the `/data` volume). The tool surface is unchanged.
+
 ### Changed
 - Issue templates (bug report, question); blank issues are off and security reports are pointed to `SECURITY.md`. The READMEs open with a collapsible table of contents.
 - The optional model download in the README is now pinned to a fixed Hugging Face revision and verified with SHA-256; before it followed `main`.

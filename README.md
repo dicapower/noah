@@ -302,6 +302,21 @@ noah doctor | stale | export | version       maintenance
 | `NOAH_EMBED_MODEL` | folder of the optional meaning-based model | `~/.noah/model` |
 | `NOAH_EMBED` | `off` ignores the model | on if present |
 
+## Run it as a service (optional)
+
+`noah mcp` is what your own agent launches, and that is all most people need. If agents run in containers or on other machines and should share one memory, run `noah serve` once and point them at it:
+
+```sh
+export NOAH_TOKEN=$(openssl rand -hex 32)
+noah serve -addr :8080          # MCP at /mcp, health check at /healthz
+```
+
+- It refuses to start without `NOAH_TOKEN` (24+ characters) and every request to `/mcp` must send `Authorization: Bearer <token>`. Nothing is read or written without it.
+- Each client passes `space` in its tool calls to keep its notes apart; `-space` sets the default (`global`).
+- Keep it on a private network if you can. Over the internet, put it behind HTTPS (a reverse proxy such as Traefik or Caddy).
+- One process owns the database, so run one replica and keep `NOAH_DB` on a persistent volume. The `Dockerfile` does this with `/data`.
+- Claude Code: `claude mcp add --transport http noah https://your-host/mcp --header "Authorization: Bearer $NOAH_TOKEN"`.
+
 ## Troubleshooting
 
 - **`command not found: noah`.** The folder with the binary is not in your `PATH`. The install script prints the line to add; or run `which noah` / `echo $PATH`. Typing `./noah` from the folder that holds it always works. Do not paste commands with a trailing `# comment` into zsh: it does not treat `#` as a comment by default.
