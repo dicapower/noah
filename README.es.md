@@ -60,7 +60,7 @@ irm https://raw.githubusercontent.com/dicapower/noah/main/install.ps1 | iex
 irm https://raw.githubusercontent.com/dicapower/rubio-ia/main/install.ps1 | iex
 ```
 
-**2. Conecta noah a tu agente.** Claude Code: `claude mcp add noah --scope user -- noah mcp`. Cursor: ejecuta `noah setup` y sigue lo que imprime (nunca edita tu configuración).
+**2. Conecta noah a tu agente.** Claude Code: `claude mcp add noah --scope user -- noah mcp`. Cursor, Codex, OpenCode, Gemini CLI, Windsurf, Copilot: ejecuta `noah setup <agente>` y sigue lo que imprime (nunca edita tu configuración).
 
 **3. Añade el acuerdo de trabajo.** `rubio setup` (responde en el idioma en que escribes) o `rubio setup --lang es-ES` para español de España.
 

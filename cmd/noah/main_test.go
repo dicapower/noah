@@ -141,6 +141,27 @@ func TestUsageAndUnknown(t *testing.T) {
 	}
 }
 
+// Every agent gets a config that launches `noah mcp`; JSON ones must parse.
+func TestSetupPrintsValidConfigForEachAgent(t *testing.T) {
+	for _, a := range []string{"claude-code", "cursor", "codex", "opencode", "gemini", "windsurf", "copilot"} {
+		r := runCLI(t, "", "setup", a)
+		if r.code != 0 || !strings.Contains(r.out, "mcp") {
+			t.Fatalf("setup %s: %+v", a, r)
+		}
+		if a == "codex" || a == "claude-code" {
+			continue
+		}
+		i := strings.Index(r.out, "{")
+		var v map[string]any
+		if err := json.Unmarshal([]byte(r.out[i:]), &v); err != nil {
+			t.Fatalf("setup %s: invalid JSON: %v\n%s", a, err, r.out)
+		}
+	}
+	if r := runCLI(t, "", "setup", "nope"); r.code != 2 || !strings.Contains(r.err, "codex") {
+		t.Fatalf("setup nope: %+v", r)
+	}
+}
+
 func TestHookStopBlocksOnceThenAllows(t *testing.T) {
 	env(t)
 	dir := t.TempDir()

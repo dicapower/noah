@@ -4,6 +4,9 @@ All notable changes to noah. Versions follow [Semantic Versioning](https://semve
 
 ## Unreleased
 
+### Added
+- `noah setup` now prints the connection for Codex CLI, OpenCode, Gemini CLI, Windsurf and GitHub Copilot in VS Code, besides Claude Code and Cursor. It still never edits your configuration.
+
 ## v0.5.0 — 2026-11-26
 
 ### Added
