@@ -30,7 +30,7 @@ Usage: noah <command> [flags]
 
 Agent integration
   mcp                  run the MCP server on stdio (what your agent launches)
-  setup [agent]        print how to connect Claude Code or Cursor
+  setup [agent]        print how to connect Claude Code, Cursor, Codex, OpenCode, Gemini CLI, Windsurf or Copilot
   hook session-start   Claude Code hook: memory protocol + recent memories
   hook stop            Claude Code hook: ask once to save after substantial work
 

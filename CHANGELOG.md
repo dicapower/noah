@@ -9,6 +9,9 @@ All notable changes to noah. Versions follow [Semantic Versioning](https://semve
 - The optional model download in the README is now pinned to a fixed Hugging Face revision and verified with SHA-256; before it followed `main`.
 - `SECURITY.md` (how to report a vulnerability, scope, supported versions). The README says that outside contributions are not accepted.
 
+### Added
+- `noah setup` now prints the connection for Codex CLI, OpenCode, Gemini CLI, Windsurf and GitHub Copilot in VS Code, besides Claude Code and Cursor. It still never edits your configuration.
+
 ## v0.5.0 — 2026-11-26
 
 ### Added

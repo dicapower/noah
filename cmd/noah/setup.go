@@ -16,6 +16,19 @@ import (
 	"github.com/dicapower/noah/internal/memory"
 )
 
+// setupAgents are the agents whose configuration `noah setup` can describe.
+var setupAgents = []string{"claude-code", "cursor", "codex", "opencode", "gemini", "windsurf", "copilot"}
+
+// printJSON prints a stdio MCP entry under the given top-level key.
+func (c *cli) printJSON(name, where, key, bin string, typed bool) {
+	entry := map[string]any{"command": bin, "args": []string{"mcp"}}
+	if typed {
+		entry["type"] = "stdio"
+	}
+	cfg, _ := json.MarshalIndent(map[string]any{key: map[string]any{"noah": entry}}, "   ", "  ")
+	fmt.Fprintf(c.out, "%s\n\n%s\n\n   %s\n", name, where, cfg)
+}
+
 // setup prints how to connect an agent. It never edits the user's agent
 // configuration: that is the user's file.
 func (c *cli) setup(args []string) error {
@@ -54,10 +67,31 @@ func (c *cli) setup(args []string) error {
        ]
 `, bin, bin, bin)
 	case "cursor":
-		cfg, _ := json.MarshalIndent(map[string]any{"mcpServers": map[string]any{"noah": map[string]any{"command": bin, "args": []string{"mcp"}}}}, "   ", "  ")
-		fmt.Fprintf(c.out, "Cursor\n\nAdd to ~/.cursor/mcp.json (or .cursor/mcp.json in a project):\n\n   %s\n", cfg)
+		c.printJSON("Cursor", "Add to ~/.cursor/mcp.json (or .cursor/mcp.json in a project):", "mcpServers", bin, false)
+	case "codex":
+		fmt.Fprintf(c.out, `Codex CLI
+
+Register the MCP server (once):
+
+   codex mcp add noah -- %s mcp
+
+or add to ~/.codex/config.toml:
+
+   [mcp_servers.noah]
+   command = %q
+   args = ["mcp"]
+`, bin, bin)
+	case "opencode":
+		cfg, _ := json.MarshalIndent(map[string]any{"mcp": map[string]any{"noah": map[string]any{"type": "local", "command": []string{bin, "mcp"}, "enabled": true}}}, "   ", "  ")
+		fmt.Fprintf(c.out, "OpenCode\n\nAdd to ~/.config/opencode/opencode.json (or opencode.json in a project):\n\n   %s\n", cfg)
+	case "gemini", "gemini-cli":
+		c.printJSON("Gemini CLI", "Add to ~/.gemini/settings.json (or .gemini/settings.json in a project):", "mcpServers", bin, false)
+	case "windsurf":
+		c.printJSON("Windsurf", "Add to ~/.codeium/windsurf/mcp_config.json:", "mcpServers", bin, false)
+	case "copilot", "vscode":
+		c.printJSON("GitHub Copilot in VS Code", "Add to .vscode/mcp.json in a project (or run \"MCP: Open User Configuration\"):", "servers", bin, true)
 	default:
-		fmt.Fprintf(c.err, "unknown agent %q; use claude-code or cursor. Any MCP client works with the command: %s mcp\n", agent, bin)
+		fmt.Fprintf(c.err, "unknown agent %q; use %s. Any MCP client works with the command: %s mcp\n", agent, strings.Join(setupAgents, ", "), bin)
 		return errUsage
 	}
 	return nil
