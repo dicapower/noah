@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: gofmt
+        if: runner.os == 'Linux'
+        run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test ./...
       - run: go build ./cmd/noah
@@ -55,3 +58,13 @@ jobs:
           $env:NOAH_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'bin'
           ./install.ps1
           & (Join-Path $env:NOAH_INSTALL_DIR 'noah.exe') version
+  vulncheck:
+    # Known vulnerabilities in dependencies and in the standard library we build with.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - run: govulncheck ./...

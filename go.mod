@@ -2,6 +2,8 @@ module github.com/dicapower/noah
 
 go 1.26
 
+toolchain go1.26.12
+
 require (
 	github.com/mark3labs/mcp-go v0.44.0
 	golang.org/x/text v0.41.0
