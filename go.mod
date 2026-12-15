@@ -1,12 +1,12 @@
 module github.com/dicapower/noah
 
-go 1.26
+go 1.26.0
 
 toolchain go1.26.12
 
 require (
 	github.com/mark3labs/mcp-go v0.44.0
-	golang.org/x/text v0.41.0
+	golang.org/x/text v0.45.0
 	modernc.org/sqlite v1.58.0
 )
 
