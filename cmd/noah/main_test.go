@@ -256,3 +256,27 @@ func TestVerifyReceipt(t *testing.T) {
 		t.Fatalf("a forgotten note must not verify: %+v", r)
 	}
 }
+
+func TestHookWarnsWhenTwoProjectsShareAFolderName(t *testing.T) {
+	env(t)
+	base := t.TempDir()
+	a := filepath.Join(base, "work", "app")
+	b := filepath.Join(base, "play", "app")
+	for _, d := range []string{a, b} {
+		os.MkdirAll(filepath.Join(d, ".git"), 0o755)
+	}
+	first := runCLI(t, cwdJSON(a, ""), "hook", "session-start")
+	again := runCLI(t, cwdJSON(a, ""), "hook", "session-start")
+	if strings.Contains(first.out, "noah notice") || strings.Contains(again.out, "noah notice") {
+		t.Fatalf("the same folder must never be reported: %s %s", first.out, again.out)
+	}
+	other := runCLI(t, cwdJSON(b, ""), "hook", "session-start")
+	if other.code != 0 || !strings.Contains(other.out, "noah notice") || !strings.Contains(other.out, `"hookEventName":"SessionStart"`) {
+		t.Fatalf("a second project with the same name must be reported in valid hook output: %+v", other)
+	}
+	// a .noah file gives the second project its own space and ends the warning
+	os.WriteFile(filepath.Join(b, ".noah"), []byte("app-play\n"), 0o644)
+	if r := runCLI(t, cwdJSON(b, ""), "hook", "session-start"); strings.Contains(r.out, "noah notice") {
+		t.Fatalf(".noah must resolve the collision: %s", r.out)
+	}
+}

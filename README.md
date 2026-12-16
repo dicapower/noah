@@ -262,6 +262,8 @@ Your home folder and `/` map to `_unscoped`. Searches stay inside the current pr
 
 > If your agent starts MCP servers outside the project folder, set `NOAH_SPACE` in its MCP configuration.
 
+**Two projects with the same folder name share a space.** `~/work/app` and `~/play/app` both resolve to `app`, so their notes mix. With the Claude Code start-up hook, noah remembers the folder each space was last used from and, when it changes, adds a one-line notice to the session context asking the agent to tell you. To separate the projects, put a different name in a `.noah` file at the root of one of them (`echo app-play > .noah`). If you only moved the project, the notice appears once. Agents without the hook get no notice; `NOAH_SPACE` or `.noah` still apply.
+
 ## Security
 
 Agent memory is an attack surface: whatever an agent saves is read back into a future prompt.

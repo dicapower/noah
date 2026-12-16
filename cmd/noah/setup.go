@@ -123,7 +123,16 @@ func (c *cli) hook(args []string) int {
 		return 0
 	}
 	defer st.Close()
-	space := memory.ResolveSpace(cwd)
+	space, root := memory.ResolveProject(cwd)
+	notice := ""
+	if root != "" {
+		if r, err := filepath.EvalSymlinks(root); err == nil {
+			root = r
+		}
+		if prev, err := st.NoteRoot(context.Background(), space, root); err == nil {
+			notice = hook.RootNotice(space, prev, root)
+		}
+	}
 	// Start-up context is capped (NOAH_START_TOKENS, default 1500): the more a
 	// session starts with, the less of the window is left for the work, and the
 	// agent can always search for the rest. Pinned notes and decisions come
@@ -138,7 +147,7 @@ func (c *cli) hook(args []string) int {
 	budget := memory.CharsForTokens(tokens) * 2 / 3 // StartContext adds half again for global notes
 	_ = json.NewEncoder(c.out).Encode(map[string]any{"hookSpecificOutput": map[string]any{
 		"hookEventName":     "SessionStart",
-		"additionalContext": hook.StartContext(payload.Source, space, ms, glob, budget),
+		"additionalContext": withNotice(notice, hook.StartContext(payload.Source, space, ms, glob, budget)),
 	}})
 	// They were offered to the agent, so they count as used (an upper bound:
 	// the last few may not have fit the budget).
@@ -148,6 +157,13 @@ func (c *cli) hook(args []string) int {
 	}
 	_ = st.Touch(context.Background(), ids...)
 	return 0
+}
+
+func withNotice(notice, ctx string) string {
+	if notice == "" {
+		return ctx
+	}
+	return notice + "\n\n" + ctx
 }
 
 // hookStop asks the agent, once per session and only after substantial work

@@ -44,13 +44,23 @@ func NormalizeSpace(s string) (string, error) {
 // or ".git" entry found walking up from cwd; the name of cwd itself. The home
 // directory and the filesystem root resolve to Unscoped.
 func ResolveSpace(cwd string) string {
+	space, _ := ResolveProject(cwd)
+	return space
+}
+
+// ResolveProject is ResolveSpace plus the folder the space was derived from
+// (the folder holding .noah or .git, or cwd itself). The folder is "" when the
+// name did not come from a folder: NOAH_SPACE, or Unscoped. Two different
+// folders can resolve to the same space when they share a name, for example
+// ~/work/app and ~/play/app; the folder lets the caller notice that.
+func ResolveProject(cwd string) (space, root string) {
 	if v := os.Getenv("NOAH_SPACE"); strings.TrimSpace(v) != "" {
 		if s, err := NormalizeSpace(v); err == nil {
-			return s
+			return s, ""
 		}
 	}
 	if cwd == "" {
-		return Unscoped
+		return Unscoped, ""
 	}
 	cwd = filepath.Clean(cwd)
 	home, _ := os.UserHomeDir()
@@ -58,7 +68,7 @@ func ResolveSpace(cwd string) string {
 		home = filepath.Clean(home)
 	}
 	if cwd == home || cwd == string(filepath.Separator) {
-		return Unscoped
+		return Unscoped, ""
 	}
 	for dir := cwd; ; dir = filepath.Dir(dir) {
 		if dir == home && dir != cwd {
@@ -68,21 +78,21 @@ func ResolveSpace(cwd string) string {
 			for _, line := range strings.Split(string(b), "\n") {
 				if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
 					if s, err := NormalizeSpace(line); err == nil {
-						return s
+						return s, dir
 					}
 					break
 				}
 			}
 		}
 		if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
-			return nameOf(dir)
+			return nameOf(dir), dir
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
 			break
 		}
 	}
-	return nameOf(cwd)
+	return nameOf(cwd), cwd
 }
 
 func nameOf(dir string) string {

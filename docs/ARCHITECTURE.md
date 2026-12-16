@@ -114,6 +114,7 @@ Not solved: multi-session aggregation questions, and any note that FTS does not 
 - **Cost grows linearly with the number of memories matching the query**, at about 1.7 microseconds each, because FTS5 scores every match. A term present in most memories at 100k memories costs ~280 ms. Typical queries match far fewer. A document-frequency cut (drop near-universal terms when others exist) is the next optimisation.
 - **The synthetic benchmark is lexically dense.** The 50/50 comes from distinctive planted identifiers. LongMemEval-S (above) is closer to real text, but it is chat transcripts, not the short notes an agent writes; recall on real memories still has to be measured.
 - Pure-Go SQLite only: searches are about 2x slower than a cgo driver would be in earlier measurements. Accepted on purpose (see Decisions).
+- Folders with the same name share a space. `space_roots` (schema v6) keeps the folder each space was last used from; the session-start hook compares it and, when it differs, prepends a notice (paths sanitised like any untrusted text). It is a hint, not a guard: only the hook checks, writes are never refused, and a moved project reports once.
 - The project space comes from the directory the agent launches `noah mcp` in. Agents that start MCP servers outside the project directory need `NOAH_SPACE` or `--space`.
 - No multi-machine sync. Use `noah export` and Git for sharing.
 

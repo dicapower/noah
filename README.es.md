@@ -260,6 +260,8 @@ Tu carpeta personal y `/` se agrupan en `_unscoped`. Las búsquedas se quedan en
 
 > Si tu agente lanza los servidores MCP fuera de la carpeta del proyecto, define `NOAH_SPACE` en su configuración MCP.
 
+**Dos proyectos con el mismo nombre de carpeta comparten espacio.** `~/trabajo/app` y `~/pruebas/app` se resuelven ambos como `app`, y sus notas se mezclan. Con el hook de inicio de Claude Code, noah recuerda desde qué carpeta se usó cada espacio por última vez y, si cambia, añade una línea de aviso al contexto de la sesión para que el agente te lo diga. Para separar los proyectos, pon un nombre distinto en un archivo `.noah` en la raíz de uno de ellos (`echo app-pruebas > .noah`). Si solo moviste el proyecto, el aviso sale una vez. Los agentes sin el hook no reciben aviso; `NOAH_SPACE` y `.noah` siguen funcionando.
+
 ## Seguridad
 
 La memoria de agentes es una superficie de ataque: lo que un agente guarda se vuelve a leer en un prompt futuro.

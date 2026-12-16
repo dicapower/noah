@@ -47,6 +47,21 @@ func StartContext(source, space string, ms, global []memory.Memory, maxChars int
 	return b.String()
 }
 
+// RootNotice warns the agent that the project space it is about to use was last
+// used from a different folder: either the project moved, or two projects share
+// a folder name and so share their notes. It returns "" when there is nothing to
+// say. The paths come from the file system, so they are shortened and stripped
+// like any other untrusted text.
+func RootNotice(space, previous, current string) string {
+	if previous == "" || current == "" {
+		return ""
+	}
+	return "noah notice: space \"" + memory.Sanitize(space, 64) + "\" was last used from " + memory.Sanitize(previous, 200) +
+		" and this folder is " + memory.Sanitize(current, 200) + ". If they are different projects, their notes are mixed: " +
+		"put a distinct name in a .noah file at the root of one of them (for example: echo my-other-app > .noah) and tell the user. " +
+		"If the project was just moved, ignore this."
+}
+
 // StopInput is the part of Claude Code's Stop hook payload noah uses.
 type StopInput struct {
 	SessionID      string `json:"session_id"`
