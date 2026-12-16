@@ -137,6 +137,21 @@ O descarga un archivo ya compilado de la [página de Releases](https://github.co
 
 Es Go puro, sin dependencias de C, así que el mismo código compila en macOS, Linux y Windows.
 
+### Qué se ha comprobado en cada sistema
+
+«Compila» significa que `go build` y `go vet` pasan con `CGO_ENABLED=0` (comprobado el 2026-12-16 desde Linux). «Tests ejecutados» significa que la batería completa se ejecutó en ese sistema. Nadie ha probado los instaladores en todos los sistemas, así que lo marcado como «sin verificar» está sin probar, no roto.
+
+| Sistema | Archivo de release | Compila | Tests ejecutados | Uso real |
+| --- | --- | --- | --- | --- |
+| Linux x86-64 | sí | sí | sí (local, 2026-12-16) | sin verificar |
+| Linux arm64 | sí | sí | sin verificar | sin verificar |
+| macOS Apple silicon | sí | sí | solo en el job de CI | el Mac del mantenedor (arquitectura sin anotar) |
+| macOS Intel | sí | sí | solo en el job de CI | sin verificar |
+| Windows x86-64 | sí | sí | solo en el job de CI | sin verificar (`install.ps1` y Scoop no se han ejecutado en un Windows real) |
+| Windows arm64 | no (compila desde el código) | sí | sin verificar | sin verificar |
+
+«Solo en el job de CI» significa que `.github/workflows/ci.yml` ejecuta vet, tests y compilación en ese sistema, y estaba en verde en el último commit de `main` antes de que GitHub Actions se bloqueara por facturación; hoy no se vuelve a ejecutar. Para comprobar tu sistema, ejecuta `go vet ./... && go test ./...` desde un clon, o `noah doctor` con el binario instalado. Si algo falla en un sistema «sin verificar», abre un issue.
+
 ### Actualizar
 
 | Lo instalaste con | Actualiza con |
