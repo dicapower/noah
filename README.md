@@ -137,6 +137,21 @@ Or download a ready-made archive from the [Releases page](https://github.com/dic
 
 It is pure Go with no C dependencies, so the same code builds on macOS, Linux and Windows.
 
+### What has been checked on each system
+
+"Compiles" means `go build` and `go vet` pass with `CGO_ENABLED=0` (checked 2026-12-16 from Linux). "Tests run" means the full test suite was executed on that system. Nobody has run the installers on every system, so treat anything marked "not verified" as untested, not as broken.
+
+| System | Release archive | Compiles | Tests run | Real use |
+| --- | --- | --- | --- | --- |
+| Linux x86-64 | yes | yes | yes (local, 2026-12-16) | not verified |
+| Linux arm64 | yes | yes | not verified | not verified |
+| macOS Apple silicon | yes | yes | CI job only | the maintainer's Mac (architecture not recorded) |
+| macOS Intel | yes | yes | CI job only | not verified |
+| Windows x86-64 | yes | yes | CI job only | not verified (`install.ps1` and Scoop have not been run on a real Windows machine) |
+| Windows arm64 | no (build from source) | yes | not verified | not verified |
+
+"CI job only" means `.github/workflows/ci.yml` runs vet, tests and a build on that system, and it was green on the last commit of `main` before GitHub Actions was blocked by a billing issue; it is not re-run today. To check your own system, run `go vet ./... && go test ./...` from a clone, or `noah doctor` on an installed binary. If something fails on a system marked "not verified", please open an issue.
+
 ### Upgrading
 
 | You installed with | Upgrade with |

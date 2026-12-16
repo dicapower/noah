@@ -12,6 +12,7 @@ All notable changes to noah. Versions follow [Semantic Versioning](https://semve
 ### Added
 - **Save receipts and `noah verify`.** `mem_save` and `noah save` now end with `(receipt <12 hex characters>)`, a fingerprint of the content as stored. `noah verify <id> [receipt]` reads the note back and exits 0 when it is stored and matches, 1 when it is missing or differs. It answers "did my agent's save really land?". No new MCP tool (the six-tool cost cap is untouched); the receipt is only text in the answer. `TestAcknowledgedSavesSurviveKill` kills a writing process and checks that every receipt it printed is in the database. Not covered: a power cut or OS crash (SQLite WAL with `synchronous=NORMAL` can lose the last commits there).
 - Two projects whose folders share a name (`~/work/app`, `~/play/app`) resolve to the same space. noah now records the folder each space was last used from (schema v6, table `space_roots`) and the Claude Code start-up hook adds a notice to the session context when it changes, with the fix (a `.noah` file). Moving a project reports once. Agents without the hook are not warned; the behaviour is covered by new tests.
+- README (EN/ES): table of what has been checked on each system (compiles, tests run, real use), with what is not verified stated plainly.
 - `noah setup` now prints the connection for Codex CLI, OpenCode, Gemini CLI, Windsurf and GitHub Copilot in VS Code, besides Claude Code and Cursor. It still never edits your configuration.
 
 ## v0.5.0 — 2026-11-26
