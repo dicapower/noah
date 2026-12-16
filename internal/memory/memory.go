@@ -195,6 +195,11 @@ func DeriveTitle(content string) string {
 	return line
 }
 
+// Fingerprint is the short receipt of a stored memory: the first 12 characters
+// of Hash of the content as stored (after redaction). A save returns it so the
+// caller can later check, with `noah verify`, that the note is really there.
+func Fingerprint(content string) string { return Hash(content)[:12] }
+
 // Hash identifies the content of a memory for duplicate detection. Case and
 // whitespace differences do not make two memories distinct.
 func Hash(content string) string {

@@ -135,7 +135,7 @@ func (c *cli) save(args []string) error {
 	case res.Duplicate:
 		verb = "already saved"
 	}
-	fmt.Fprintf(c.out, "%s #%d in %s: %s\n", verb, res.Memory.ID, res.Memory.Space, memory.Sanitize(res.Memory.Title, 100))
+	fmt.Fprintf(c.out, "%s #%d in %s: %s (receipt %s)\n", verb, res.Memory.ID, res.Memory.Space, memory.Sanitize(res.Memory.Title, 100), memory.Fingerprint(res.Memory.Content))
 	if res.Redactions > 0 {
 		fmt.Fprintf(c.err, "noah: %d possible secret(s) were redacted before saving\n", res.Redactions)
 	}
@@ -534,5 +534,45 @@ func (c *cli) stale(args []string) error {
 		fmt.Fprintln(c.out, "  none")
 	}
 	fmt.Fprintln(c.out, "\nReview with: noah get <id>   ·   remove with: noah forget <id>")
+	return nil
+}
+
+// verify reads a note back from the database and checks it against the receipt
+// a save printed. Exit status 0 means the note is stored and matches; 1 means
+// it is missing or its content differs (revised, edited or lost).
+func (c *cli) verify(args []string) error {
+	fs := c.flags("verify")
+	pos, err := parse(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) < 1 || len(pos) > 2 {
+		fmt.Fprintln(c.err, "usage: noah verify <id> [receipt]")
+		return errUsage
+	}
+	id, err := strconv.ParseInt(strings.TrimPrefix(pos[0], "#"), 10, 64)
+	if err != nil {
+		return fmt.Errorf("%q is not a memory id", pos[0])
+	}
+	receipt := ""
+	if len(pos) == 2 {
+		receipt = pos[1]
+	}
+	st, err := openStore()
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	r, err := st.Verify(context.Background(), id, receipt)
+	if err != nil {
+		return err
+	}
+	switch {
+	case !r.Found:
+		return fmt.Errorf("#%d is not stored", id)
+	case !r.Match:
+		return fmt.Errorf("#%d is stored but its content differs from receipt %s (now %s)", id, receipt, r.Fingerprint)
+	}
+	fmt.Fprintf(c.out, "ok #%d receipt %s\n", id, r.Fingerprint)
 	return nil
 }

@@ -158,7 +158,7 @@ func (h *handler) save(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallT
 	case res.Duplicate:
 		verb = "Already saved"
 	}
-	msg := fmt.Sprintf("%s #%d [%s] in %s: %s", verb, res.Memory.ID, res.Memory.Kind, res.Memory.Space, memory.Sanitize(res.Memory.Title, 120))
+	msg := fmt.Sprintf("%s #%d [%s] in %s: %s (receipt %s)", verb, res.Memory.ID, res.Memory.Kind, res.Memory.Space, memory.Sanitize(res.Memory.Title, 120), memory.Fingerprint(res.Memory.Content))
 	if res.Redactions > 0 {
 		msg += fmt.Sprintf("\nNote: %d possible secret(s) were redacted before saving. Never put credentials in memory.", res.Redactions)
 	}

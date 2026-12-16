@@ -79,6 +79,9 @@ func TestSaveSearchGetRoundTrip(t *testing.T) {
 	if isErr || !strings.HasPrefix(out, "Saved #1 [decision] in proj") {
 		t.Fatalf("save: %q err=%v", out, isErr)
 	}
+	if !strings.Contains(out, "(receipt ") {
+		t.Fatalf("save must return a receipt the caller can verify later: %q", out)
+	}
 	out, _ = r.tool("mem_save", map[string]any{"content": "Payments retry 5 times with jitter", "topic": "payments/retry"})
 	if !strings.Contains(out, "Updated (revision 2)") {
 		t.Fatalf("topic update: %q", out)

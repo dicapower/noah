@@ -10,6 +10,7 @@ All notable changes to noah. Versions follow [Semantic Versioning](https://semve
 - `SECURITY.md` (how to report a vulnerability, scope, supported versions). The README says that outside contributions are not accepted.
 
 ### Added
+- **Save receipts and `noah verify`.** `mem_save` and `noah save` now end with `(receipt <12 hex characters>)`, a fingerprint of the content as stored. `noah verify <id> [receipt]` reads the note back and exits 0 when it is stored and matches, 1 when it is missing or differs. It answers "did my agent's save really land?". No new MCP tool (the six-tool cost cap is untouched); the receipt is only text in the answer. `TestAcknowledgedSavesSurviveKill` kills a writing process and checks that every receipt it printed is in the database. Not covered: a power cut or OS crash (SQLite WAL with `synchronous=NORMAL` can lose the last commits there).
 - `noah setup` now prints the connection for Codex CLI, OpenCode, Gemini CLI, Windsurf and GitHub Copilot in VS Code, besides Claude Code and Cursor. It still never edits your configuration.
 
 ## v0.5.0 — 2026-11-26

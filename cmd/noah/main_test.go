@@ -223,3 +223,36 @@ func cwdJSON(cwd, source string) string {
 	b, _ := json.Marshal(m)
 	return string(b)
 }
+
+func TestVerifyReceipt(t *testing.T) {
+	env(t)
+	r := runCLI(t, "", "save", "We chose SQLite for local storage")
+	i := strings.Index(r.out, "(receipt ")
+	if r.code != 0 || i < 0 {
+		t.Fatalf("save prints no receipt: %+v", r)
+	}
+	receipt := strings.TrimSuffix(strings.TrimSpace(r.out[i+len("(receipt "):]), ")")
+	if len(receipt) != 12 {
+		t.Fatalf("receipt %q should be 12 characters", receipt)
+	}
+	if r = runCLI(t, "", "verify", "1", receipt); r.code != 0 || !strings.Contains(r.out, "ok #1") {
+		t.Fatalf("verify with receipt: %+v", r)
+	}
+	if r = runCLI(t, "", "verify", "1"); r.code != 0 {
+		t.Fatalf("verify without receipt only checks existence: %+v", r)
+	}
+	if r = runCLI(t, "", "verify", "1", "000000000000"); r.code != 1 || !strings.Contains(r.err, "differs") {
+		t.Fatalf("a wrong receipt must fail: %+v", r)
+	}
+	if r = runCLI(t, "", "verify", "99"); r.code != 1 || !strings.Contains(r.err, "not stored") {
+		t.Fatalf("a missing note must fail: %+v", r)
+	}
+	if r = runCLI(t, "", "verify"); r.code != 2 {
+		t.Fatalf("verify without id is a usage error: %+v", r)
+	}
+	// Revising the note changes its content, so the old receipt no longer matches.
+	runCLI(t, "", "forget", "1")
+	if r = runCLI(t, "", "verify", "1", receipt); r.code != 1 {
+		t.Fatalf("a forgotten note must not verify: %+v", r)
+	}
+}
