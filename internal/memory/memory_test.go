@@ -107,3 +107,51 @@ func TestRenderContextEscapesAndLabels(t *testing.T) {
 		t.Errorf("budget should truncate:\n%s", small)
 	}
 }
+
+// Two projects whose folders share a name share a space. That is the documented
+// behaviour (a .noah file separates them), so pin it, and pin that the folder
+// is reported so a caller can notice the collision.
+func TestResolveProjectSameFolderNameCollides(t *testing.T) {
+	root := t.TempDir()
+	home := filepath.Join(root, "home")
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("NOAH_SPACE", "")
+	a := filepath.Join(home, "work", "app")
+	b := filepath.Join(home, "play", "app")
+	for _, d := range []string{a, b} {
+		if err := os.MkdirAll(filepath.Join(d, "src"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	os.Mkdir(filepath.Join(a, ".git"), 0o755)
+	os.WriteFile(filepath.Join(b, ".git"), []byte("gitdir: ../elsewhere\n"), 0o644) // worktree or submodule: .git is a file
+
+	sa, ra := ResolveProject(filepath.Join(a, "src"))
+	sb, rb := ResolveProject(filepath.Join(b, "src"))
+	if sa != "app" || sb != "app" {
+		t.Fatalf("same folder name should give the same space, got %q and %q", sa, sb)
+	}
+	if ra != a || rb != b || ra == rb {
+		t.Fatalf("roots must tell the two projects apart: %q %q", ra, rb)
+	}
+
+	os.WriteFile(filepath.Join(b, ".noah"), []byte("app-play\n"), 0o644)
+	if s, r := ResolveProject(filepath.Join(b, "src")); s != "app-play" || r != b {
+		t.Fatalf(".noah must separate the projects, got %q at %q", s, r)
+	}
+}
+
+func TestResolveProjectHasNoRootWithoutAFolder(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("NOAH_SPACE", "forced")
+	if s, r := ResolveProject(filepath.Join(home, "x")); s != "forced" || r != "" {
+		t.Errorf("NOAH_SPACE is a name, not a folder: %q %q", s, r)
+	}
+	t.Setenv("NOAH_SPACE", "")
+	if s, r := ResolveProject(home); s != Unscoped || r != "" {
+		t.Errorf("home is unscoped without a root: %q %q", s, r)
+	}
+}
