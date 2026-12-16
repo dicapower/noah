@@ -40,6 +40,7 @@ Memories
   context              show pinned and recent memories
   get <id>             show one memory
   forget <id>          delete a memory
+  verify <id> [receipt]  check that a saved note is really stored (receipts are printed by save)
   move <id> <space>    move a memory to another project (global = every project)
   spaces               list project spaces
   space                print the space for the current directory
@@ -89,6 +90,8 @@ func run(args []string, in io.Reader, out, errw io.Writer) int {
 		err = c.get(rest)
 	case "forget":
 		err = c.forget(rest)
+	case "verify":
+		err = c.verify(rest)
 	case "spaces":
 		err = c.spaces(rest)
 	case "space":

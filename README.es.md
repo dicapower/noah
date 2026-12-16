@@ -216,6 +216,7 @@ noah search "¿qué proveedor gestiona el login?"
 noah search --all "despliegue docker"     # en todos los proyectos
 noah context                               # fijadas + más recientes de este proyecto
 noah get 42
+noah verify 42 3f9a1c0b7d2e         # ¿la nota 42 está guardada, con ese contenido?
 noah forget 42
 ```
 
@@ -274,6 +275,7 @@ La memoria de agentes es una superficie de ataque: lo que un agente guarda se vu
 ```
 noah mcp | setup | hook session-start|stop   integración con agentes
 noah save | search | context | get | forget  memorias
+noah verify                                  comprobar que una nota guardada está
 noah spaces | space | move                   proyectos
 noah import engram                           migrar desde Engram
 noah doctor | stale | export | version       mantenimiento
@@ -290,6 +292,8 @@ noah doctor | stale | export | version       mantenimiento
 | `noah export` | `-space`. `noah export > backup.jsonl` guarda todo en JSON lines |
 
 `noah get <id>` muestra una nota completa (incluido por qué está marcada); `noah forget <id>` la borra; `noah move <id> <espacio>` la mueve.
+
+**Recibos de guardado.** `noah save` y la herramienta `mem_save` terminan su respuesta con `(receipt 3f9a1c0b7d2e)`: los 12 primeros caracteres de un hash del contenido tal como se guardó (tras redactar secretos). `noah verify <id> [recibo]` lee la nota de la base de datos y sale con 0 si está y coincide, con 1 si falta o su contenido difiere (revisada, editada, borrada). Sin recibo solo comprueba que la nota existe. Una revisión cambia el contenido, así que verifica el recibo del último guardado. Garantía y límite: un guardado que imprimió recibo sobrevive a que maten el proceso (`TestAcknowledgedSavesSurviveKill` mata un escritor en pleno bucle y comprueba cada recibo); **no** está probado contra un corte de luz ni un fallo del sistema, y noah usa SQLite en modo WAL con `synchronous=NORMAL`, donde los últimos guardados pueden perderse en ese caso.
 
 | Variable de entorno | Significado | Por defecto |
 |---|---|---|

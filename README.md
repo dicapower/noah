@@ -218,6 +218,7 @@ noah search "which provider handles login?"
 noah search --all "docker deploy"        # across every project
 noah context                              # pinned + most recent memories of this project
 noah get 42
+noah verify 42 3f9a1c0b7d2e         # is note 42 really stored, with that content?
 noah forget 42
 ```
 
@@ -276,6 +277,7 @@ Agent memory is an attack surface: whatever an agent saves is read back into a f
 ```
 noah mcp | setup | hook session-start|stop   agent integration
 noah save | search | context | get | forget  memories
+noah verify                                  check a saved note is stored
 noah spaces | space | move                   projects
 noah import engram                           migrate from Engram
 noah doctor | stale | export | version       maintenance
@@ -292,6 +294,8 @@ noah doctor | stale | export | version       maintenance
 | `noah export` | `-space`. `noah export > backup.jsonl` writes everything as JSON lines |
 
 `noah get <id>` shows a note in full (including why it is flagged); `noah forget <id>` deletes it; `noah move <id> <space>` moves it.
+
+**Save receipts.** `noah save` and the `mem_save` tool end their answer with `(receipt 3f9a1c0b7d2e)`: the first 12 characters of a hash of the content as stored (after secrets were redacted). `noah verify <id> [receipt]` reads the note back from the database and exits 0 if it is there and matches, 1 if it is missing or its content differs (revised, edited, forgotten). Without a receipt it only checks that the note exists. A revision changes the content, so verify the receipt of the latest save. Guarantee and limit: a save that printed a receipt survives the process being killed (`TestAcknowledgedSavesSurviveKill` kills a writer mid-loop and checks every receipt); it is **not** tested against a power cut or OS crash, and noah runs SQLite in WAL mode with `synchronous=NORMAL`, where the last commits can be lost in that case.
 
 | Environment variable | Meaning | Default |
 |---|---|---|
