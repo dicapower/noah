@@ -308,7 +308,7 @@ noah doctor | stale | export | version       maintenance
 | `noah search <question>` | `-all` (every project), `-kind`, `-limit` (default 8), `-json`, `-space` |
 | `noah context` | `-limit` (default 12), `-max-tokens` (default 1500), `-space` |
 | `noah stale` | `-days` (default 180), `-limit` (default 30), `-space`. Lists notes nobody has used for months and notes flagged `⚠` |
-| `noah stale -code` | `-root <folder>`, `-space`, `-limit`. Experimental, report only. Lists notes that cite a file (`src/auth/provider.ts`) that is no longer there, now has another folder, or changed after the note was saved. See "Notes that cite files" |
+| `noah stale -code` | `-root <folder>`, `-space`, `-limit`, `-changed`. Experimental, report only. Lists notes that cite a file (`src/auth/provider.ts`) that is no longer there, now has another folder, or changed after the note was saved. See "Notes that cite files" |
 | `noah export` | `-space`. `noah export > backup.jsonl` writes everything as JSON lines |
 
 `noah get <id>` shows a note in full (including why it is flagged); `noah forget <id>` deletes it; `noah move <id> <space>` moves it.
@@ -389,9 +389,9 @@ Agents often write notes such as "roles are checked in `src/auth/guard.ts`". Cod
 
 - **missing**: no file with that path, or with that name, exists anywhere in the folder;
 - **moved**: nothing at that path, but exactly one file with that name exists elsewhere (it says where);
-- **changed**: the file is there but was modified after the note was saved.
+- **changed** (only with `-changed`): the file is there but was modified more than a day after the note was saved. Off by default: on a real database, 27 of 35 notes with file paths were flagged this way, mostly because a `git pull` or branch switch touches many files at once.
 
-It only reports. It reads file names and modification times, never file contents, runs no `git` and uses no network, and no hook or MCP tool runs it. A folder is recorded the first time you open the project in Claude Code (after schema v6); to check a project that has none yet, use `noah stale -code -space <name> -root <folder>`. "Changed" is a hint: a fresh clone or a branch switch also changes file times. The command is experimental: we do not yet know how many real notes it flags usefully, so it is not wired into anything automatic.
+It only reports. It reads file names and modification times, never file contents, runs no `git` and uses no network, and no hook or MCP tool runs it. A folder is recorded the first time you open the project in Claude Code (after schema v6); to check a project that has none yet, use `noah stale -code -space <name> -root <folder>`. Paths inside `node_modules` and `vendor` are ignored. The command is experimental: we do not yet know how many real notes it flags usefully, so it is not wired into anything automatic.
 
 ## Known limits
 
