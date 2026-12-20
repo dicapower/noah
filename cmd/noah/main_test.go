@@ -358,7 +358,7 @@ func TestReviewListsInjectedAgentNotesAndApproveRaisesTrust(t *testing.T) {
 
 	// notes saved from the CLI are the user's own: nothing to review
 	r := runCLI(t, "", "review")
-	if r.code != 0 || !strings.Contains(r.out, "nothing to review") {
+	if r.code != 0 || !strings.Contains(r.out, "Nothing to review") {
 		t.Fatalf("user notes need no review: %+v", r)
 	}
 	// the CLI writes trust "user"; make them agent notes the way an agent would
@@ -391,5 +391,30 @@ func agentTrust(t *testing.T, id string) {
 	defer db.Close()
 	if _, err := db.Exec(`UPDATE memories SET trust='agent' WHERE id=?`, id); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestReviewAsksOneKeyPerNote(t *testing.T) {
+	env(t)
+	runCLI(t, "", "save", "--kind", "decision", "--topic", "a", "Keep this one")
+	runCLI(t, "", "save", "--kind", "decision", "--topic", "b", "Drop this one")
+	runCLI(t, "", "save", "--kind", "decision", "--topic", "c", "Leave this one")
+	for _, id := range []string{"1", "2", "3"} {
+		agentTrust(t, id)
+	}
+	// newest first: #3 skip, #2 forget, #1 approve
+	r := runCLI(t, "s\nf\na\n", "review", "-i")
+	if r.code != 0 || !strings.Contains(r.out, "Approved 1, forgot 1, skipped 1") {
+		t.Fatalf("%+v", r)
+	}
+	if g := runCLI(t, "", "get", "2"); g.code == 0 {
+		t.Errorf("#2 should be forgotten: %+v", g)
+	}
+	if l := runCLI(t, "", "review", "-list"); !strings.Contains(l.out, "Leave this one") || strings.Contains(l.out, "Keep this one") {
+		t.Errorf("only the skipped note is left to review: %s", l.out)
+	}
+	// closing the input quits without touching anything
+	if q := runCLI(t, "", "review", "-i"); q.code != 0 || !strings.Contains(q.out, "left 1") {
+		t.Errorf("%+v", q)
 	}
 }
