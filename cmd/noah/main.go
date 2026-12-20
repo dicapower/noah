@@ -46,6 +46,7 @@ Memories
   space                print the space for the current directory
 
 Maintenance
+  review               list the agent notes injected unprompted at session start; -approve <id> accepts them
   stale                list notes nobody has used for months and notes flagged as suspicious;
                        --code: notes that cite files that are gone or moved (--changed: also modified later)
   doctor               check the database and look for stored secrets
@@ -93,6 +94,8 @@ func run(args []string, in io.Reader, out, errw io.Writer) int {
 		err = c.forget(rest)
 	case "verify":
 		err = c.verify(rest)
+	case "review":
+		err = c.review(rest)
 	case "spaces":
 		err = c.spaces(rest)
 	case "space":

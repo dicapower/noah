@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -347,5 +348,48 @@ func TestStaleCodeWithRootChecksOneSpaceAndSaysWhatIsMissing(t *testing.T) {
 	os.RemoveAll(proj)
 	if r := runCLI(t, "", "stale", "--code"); r.code != 0 || !strings.Contains(r.out, "folder not found, skipped") {
 		t.Fatalf("%+v", r)
+	}
+}
+
+func TestReviewListsInjectedAgentNotesAndApproveRaisesTrust(t *testing.T) {
+	env(t)
+	runCLI(t, "", "save", "--kind", "decision", "--topic", "a", "Use SQLite for storage")
+	runCLI(t, "", "save", "--kind", "decision", "--topic", "b", "Deploy from main only")
+
+	// notes saved from the CLI are the user's own: nothing to review
+	r := runCLI(t, "", "review")
+	if r.code != 0 || !strings.Contains(r.out, "nothing to review") {
+		t.Fatalf("user notes need no review: %+v", r)
+	}
+	// the CLI writes trust "user"; make them agent notes the way an agent would
+	for _, id := range []string{"1", "2"} {
+		agentTrust(t, id)
+	}
+	r = runCLI(t, "", "review")
+	if !strings.Contains(r.out, "2 agent notes would be injected") {
+		t.Fatalf("agent notes should be counted: %s", r.out)
+	}
+	if a := runCLI(t, "", "review", "-approve", "1"); a.code != 0 || !strings.Contains(a.out, "#1 approved") {
+		t.Fatalf("%+v", a)
+	}
+	r = runCLI(t, "", "review")
+	if strings.Contains(r.out, "Use SQLite") || !strings.Contains(r.out, "1 already approved") {
+		t.Fatalf("approved note must leave the list: %s", r.out)
+	}
+	if bad := runCLI(t, "", "review", "-approve", "999"); bad.code == 0 {
+		t.Fatalf("an unknown id must fail: %+v", bad)
+	}
+}
+
+// agentTrust turns a note the CLI saved (trust "user") into one an agent wrote.
+func agentTrust(t *testing.T, id string) {
+	t.Helper()
+	db, err := sql.Open("sqlite", "file:"+os.Getenv("NOAH_DB"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`UPDATE memories SET trust='agent' WHERE id=?`, id); err != nil {
+		t.Fatal(err)
 	}
 }
