@@ -232,7 +232,7 @@ noah search --all "despliegue docker"     # en todos los proyectos
 noah context                               # fijadas + más recientes de este proyecto
 noah get 42
 noah verify 42 3f9a1c0b7d2e         # ¿la nota 42 está guardada, con ese contenido?
-noah review                         # notas de agente que se inyectan solas al arrancar
+noah review                         # repasa, de una en una, las notas de agente que se inyectan solas (a aprobar, f olvidar, s saltar, q salir)
 noah review -approve 42             # aceptar la nota 42 como tuya
 noah forget 42
 ```

@@ -295,7 +295,7 @@ Agent memory is an attack surface: whatever an agent saves is read back into a f
 noah mcp | setup | hook session-start|stop   agent integration
 noah save | search | context | get | forget  memories
 noah verify                                  check a saved note is stored
-noah review                                  agent notes injected unprompted at session start; -approve <id> accepts them
+noah review                                  go through the agent notes injected unprompted at session start, one key per note (-every: all projects; -list: just list; -approve <id>)
 noah spaces | space | move                   projects
 noah import engram                           migrate from Engram
 noah doctor | stale | export | version       maintenance
@@ -314,7 +314,7 @@ noah doctor | stale | export | version       maintenance
 
 `noah get <id>` shows a note in full (including why it is flagged); `noah forget <id>` deletes it; `noah move <id> <space>` moves it.
 
-**Review what the agent is told on its own.** Everything an agent saves is trust `agent`. `noah review` lists the agent notes that the next session start would put in the context of the current project without being asked (the same budget and order as the hook: pinned, then decisions and conventions, then recent), with a `⚠` on any the detector flagged. Read one with `noah get <id>`, remove it with `noah forget <id>`, or accept it with `noah review -approve <id>`, which marks it as yours (trust `user`): from then on an agent can no longer overwrite it. Approval exists only in the CLI, never as an MCP tool. Notes saved from the CLI are already yours and never appear here. Imported notes count as agent notes.
+**Review what the agent is told on its own.** Everything an agent saves is trust `agent`. In a terminal, `noah review` goes through the agent notes that the next session start would put in the current project's context without being asked (same budget and order as the hook), one at a time: `a` approves (marks it as yours; an agent can no longer overwrite it), `f` forgets it for good, `v` shows the whole note, `s` skips, `q` quits. A `⚠` marks a note the detector flagged: read it first. `noah review -every` does it for all projects, `-list` only lists, and `noah review -approve <id>` accepts notes without asking. Approval exists only in the CLI, never as an MCP tool. Notes saved from the CLI are already yours and never appear here; imported notes count as agent notes.
 
 **Save receipts.** `noah save` and the `mem_save` tool end their answer with `(receipt 3f9a1c0b7d2e)`: the first 12 characters of a hash of the content as stored (after secrets were redacted). `noah verify <id> [receipt]` reads the note back from the database and exits 0 if it is there and matches, 1 if it is missing or its content differs (revised, edited, forgotten). Without a receipt it only checks that the note exists. A revision changes the content, so verify the receipt of the latest save. Guarantee and limit: a save that printed a receipt survives the process being killed (`TestAcknowledgedSavesSurviveKill` kills a writer mid-loop and checks every receipt); it is **not** tested against a power cut or OS crash, and noah runs SQLite in WAL mode with `synchronous=NORMAL`, where the last commits can be lost in that case.
 
