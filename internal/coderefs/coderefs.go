@@ -65,7 +65,8 @@ func plausible(p string) bool {
 	}
 	segs := strings.Split(strings.TrimPrefix(p, "/"), "/")
 	for i, s := range segs {
-		if s == ".." {
+		// ".." climbs out of the folder; "..." or longer is an elided path ("lib/.../x.dart")
+		if len(s) >= 2 && strings.Trim(s, ".") == "" {
 			return false
 		}
 		// dependency folders are not the project's own files, and the index skips them
