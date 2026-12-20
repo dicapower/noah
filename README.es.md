@@ -306,6 +306,7 @@ noah doctor | stale | export | version       mantenimiento
 | `noah search <pregunta>` | `-all` (todos los proyectos), `-kind`, `-limit` (por defecto 8), `-json`, `-space` |
 | `noah context` | `-limit` (por defecto 12), `-max-tokens` (por defecto 1500), `-space` |
 | `noah stale` | `-days` (por defecto 180), `-limit` (por defecto 30), `-space`. Lista notas que nadie usa desde hace meses y notas marcadas con `⚠` |
+| `noah stale -code` | `-root <carpeta>`, `-space`, `-limit`. Experimental, solo informa. Lista notas que citan un archivo (`src/auth/provider.ts`) que ya no está, ahora está en otra carpeta o cambió después de guardar la nota. Ver «Notas que citan archivos» |
 | `noah export` | `-space`. `noah export > backup.jsonl` guarda todo en JSON lines |
 
 `noah get <id>` muestra una nota completa (incluido por qué está marcada); `noah forget <id>` la borra; `noah move <id> <espacio>` la mueve.
@@ -378,11 +379,22 @@ noah doctor
 `noah doctor` debe mostrar entonces "meaning-based search is on".
 El modelo es `potion-base-8M` (licencia MIT), leído con un lector pequeño en Go puro: sin cgo, sin runtime, sin red. `NOAH_EMBED_MODEL=/carpeta` apunta a otro sitio y `NOAH_EMBED=off` lo desactiva. Solo reordena notas que la búsqueda por palabras ya encontró, así que no puede inventar coincidencias. Medido en LongMemEval-S (una memoria por sesión): hit@5 98,1 % → 98,5 %, preferencias 86,7 % → 90,0 %, hit@1 88,7 % → 90,4 %. Con una memoria por intercambio la mejora es menor (hit@1 86,4 % → 90,0 %, hit@5 97,0 % → 96,6 %). Este modelo es solo para inglés; con notas en español la mejora no está medida y puede ser nula.
 
+### Notas que citan archivos
+
+Los agentes suelen escribir notas como «los roles se comprueban en `src/auth/guard.ts`». El código sigue cambiando; la nota no. `noah stale -code` lee cada nota, toma las rutas de archivo que cita (una parte de carpeta y una extensión de código, configuración o documento; se ignoran las direcciones web) y las compara con la carpeta del proyecto que noah tiene registrada para ese espacio:
+
+- **desaparecido**: no existe ningún archivo con esa ruta ni con ese nombre en la carpeta;
+- **movido**: no hay nada en esa ruta, pero existe exactamente un archivo con ese nombre en otro sitio (dice dónde);
+- **cambiado**: el archivo está, pero se modificó después de guardar la nota.
+
+Solo informa. Lee nombres de archivo y fechas de modificación, nunca el contenido, no ejecuta `git` ni usa la red, y ningún hook ni herramienta MCP lo ejecuta. La carpeta se registra la primera vez que abres el proyecto en Claude Code (después del esquema v6); para revisar un proyecto que aún no la tiene, usa `noah stale -code -space <nombre> -root <carpeta>`. «Cambiado» es un indicio: un clon nuevo o un cambio de rama también cambia las fechas de los archivos. El comando es experimental: aún no sabemos cuántas notas reales señala con utilidad, así que no está conectado a nada automático.
+
 ## Límites conocidos
 
 - **Guardar sigue dependiendo del agente.** Los hooks se lo recuerdan en los momentos clave, pero ninguna herramienta puede decidir sola qué merece conservarse.
 - **Busca palabras, no significado**, salvo que instales el modelo opcional (ver arriba). "¿Qué base de datos elegimos?" no encontrará una nota que solo diga "SQLite", y el modelo no rescata una nota que no comparte ninguna palabra con la pregunta.
 - **Una palabra presente en casi todas las memorias es lenta a tamaños muy grandes** (unos 280 ms con 100.000 memorias). Las consultas normales son mucho más rápidas.
+- **`noah stale -code` es un indicio, no un veredicto.** Compara rutas escritas en la nota: una nota que dice «el guard de auth» sin ruta le es invisible, y una ruta citada respecto a otra carpeta puede parecer desaparecida. No sigue el historial de `git`.
 - **Sin sincronización entre equipos.** Comparte con `noah export` y Git.
 - **El detector `⚠` es una heurística.** Busca una lista corta de frases de inyección conocidas, comandos de descargar-y-ejecutar y caracteres ocultos. No detecta ataques parafraseados, y la v0.4.0 dio falsas alarmas con notas reales antes de estrecharlo en la v0.4.1. Es una alarma de humo, no una garantía.
 - La primera tabla sale de datos sintéticos y LongMemEval son transcripciones de chat, no las notas cortas que escribe un agente; con tus notas variará.

@@ -486,6 +486,8 @@ func (c *cli) stale(args []string) error {
 	space := fs.String("space", "", "only this space (default: all)")
 	days := fs.Int("days", 180, "not used or revised for this many days")
 	limit := fs.Int("limit", 30, "most entries per list")
+	code := fs.Bool("code", false, "check the files the notes cite against the project folder (report only)")
+	root := fs.String("root", "", "with --code: the project folder to check one space against (default: the folder recorded for each space)")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -502,6 +504,9 @@ func (c *cli) stale(args []string) error {
 	}
 	defer st.Close()
 	ctx := context.Background()
+	if *code {
+		return c.staleCode(ctx, st, sp, *root, *limit)
+	}
 	old, err := st.Stale(ctx, sp, time.Now().AddDate(0, 0, -*days), *limit)
 	if err != nil {
 		return err

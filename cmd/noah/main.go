@@ -46,7 +46,8 @@ Memories
   space                print the space for the current directory
 
 Maintenance
-  stale                list notes nobody has used for months and notes flagged as suspicious
+  stale                list notes nobody has used for months and notes flagged as suspicious;
+                       --code: notes that cite files that are gone, moved or changed
   doctor               check the database and look for stored secrets
   export               write memories as JSON lines
   import engram [db]   copy your memories from Engram (default ~/.engram/engram.db)

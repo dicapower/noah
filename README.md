@@ -308,6 +308,7 @@ noah doctor | stale | export | version       maintenance
 | `noah search <question>` | `-all` (every project), `-kind`, `-limit` (default 8), `-json`, `-space` |
 | `noah context` | `-limit` (default 12), `-max-tokens` (default 1500), `-space` |
 | `noah stale` | `-days` (default 180), `-limit` (default 30), `-space`. Lists notes nobody has used for months and notes flagged `⚠` |
+| `noah stale -code` | `-root <folder>`, `-space`, `-limit`. Experimental, report only. Lists notes that cite a file (`src/auth/provider.ts`) that is no longer there, now has another folder, or changed after the note was saved. See "Notes that cite files" |
 | `noah export` | `-space`. `noah export > backup.jsonl` writes everything as JSON lines |
 
 `noah get <id>` shows a note in full (including why it is flagged); `noah forget <id>` deletes it; `noah move <id> <space>` moves it.
@@ -382,12 +383,23 @@ noah doctor
 `noah doctor` should then print "meaning-based search is on".
 The model is `potion-base-8M` (MIT licence), read by a small pure-Go reader: no cgo, no runtime, no network. `NOAH_EMBED_MODEL=/dir` points elsewhere and `NOAH_EMBED=off` turns it off. It only re-ranks notes that word search already found, so it cannot invent matches. Measured on LongMemEval-S (one memory per session): hit@5 98.1% → 98.5%, preferences 86.7% → 90.0%, hit@1 88.7% → 90.4%. With one memory per exchange the gain is smaller (hit@1 86.4% → 90.0%, hit@5 97.0% → 96.6%). This model is English only; with Spanish notes the gain is untested and may be nil.
 
+### Notes that cite files
+
+Agents often write notes such as "roles are checked in `src/auth/guard.ts`". Code moves on; the note does not. `noah stale -code` reads each note, takes the file paths it cites (a folder part and a code, config or document extension; web addresses are ignored) and compares them with the project folder noah has recorded for that space:
+
+- **missing**: no file with that path, or with that name, exists anywhere in the folder;
+- **moved**: nothing at that path, but exactly one file with that name exists elsewhere (it says where);
+- **changed**: the file is there but was modified after the note was saved.
+
+It only reports. It reads file names and modification times, never file contents, runs no `git` and uses no network, and no hook or MCP tool runs it. A folder is recorded the first time you open the project in Claude Code (after schema v6); to check a project that has none yet, use `noah stale -code -space <name> -root <folder>`. "Changed" is a hint: a fresh clone or a branch switch also changes file times. The command is experimental: we do not yet know how many real notes it flags usefully, so it is not wired into anything automatic.
+
 ## Known limits
 
 - **Saving still depends on the agent.** The hooks remind it at the right moments, but no tool can decide by itself what is worth keeping.
 - **Dates are English and Spanish only** and use when a note was created: relative ("last week", "hace 10 días"), calendar ("March 3rd", "3 de marzo", "2026-06-20") and "last Tuesday" / "el martes pasado". Numeric forms such as 03/04/2026 are not read, because day-first and month-first are ambiguous.
 - **Matches words, not meaning**, unless you install the optional model (see above). "What database did we choose?" will not find a note that only says "SQLite", and the model cannot rescue a note that shares no word with the question at all.
 - **A word that appears in almost every memory is slow at very large sizes** (about 280 ms at 100,000 memories). Normal queries are much faster.
+- **`noah stale -code` is a hint, not a verdict.** It matches paths written in a note, so a note that says "the auth guard" with no path is invisible to it, and a path cited relative to some other folder can look missing. It does not follow `git` history.
 - **No sync between machines.** Share with `noah export` and Git.
 - **The `⚠` detector is a heuristic.** It looks for a short list of known injection phrases, download-and-run commands and hidden characters. It misses paraphrased attacks, and v0.4.0 raised false alarms on real notes before it was narrowed in v0.4.1. Treat it as a smoke alarm, not a guarantee.
 - The first table comes from synthetic data and LongMemEval is chat transcripts, not the short notes an agent writes; results on your notes will vary.
