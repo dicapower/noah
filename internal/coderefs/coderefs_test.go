@@ -128,3 +128,27 @@ func TestPartialIndexIsReported(t *testing.T) {
 		t.Fatalf("%+v", f)
 	}
 }
+
+func TestRefsSkipsDependencyFoldersAndKeepsDotFolders(t *testing.T) {
+	got := Refs("see node_modules/mongodb/lib/a.js, vendor/x/y.go and .husky/init.sh and src/app.ts")
+	want := map[string]bool{".husky/init.sh": true, "src/app.ts": true}
+	if len(got) != len(want) {
+		t.Fatalf("got %v", got)
+	}
+	for _, g := range got {
+		if !want[g] {
+			t.Errorf("unexpected %q in %v", g, got)
+		}
+	}
+}
+
+func TestSameDayEditsAreNotNewer(t *testing.T) {
+	root := t.TempDir()
+	saved := time.Now().Add(-72 * time.Hour)
+	write(t, root, "src/same.go", saved.Add(3*time.Hour))
+	write(t, root, "src/later.go", saved.Add(30*time.Hour))
+	got := Check(root, []string{"src/same.go", "src/later.go"}, saved, nil)
+	if got[0].Status != OK || got[1].Status != Newer {
+		t.Fatalf("got %+v", got)
+	}
+}

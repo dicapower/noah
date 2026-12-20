@@ -36,7 +36,7 @@ func init() {
 
 // A path starts after a character that cannot be part of one, so "https://x.com/a.go"
 // (its slash is preceded by a path character) is not read as a project file.
-var pathRe = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./~@+-])((?:\.{1,2}/|/)?[A-Za-z0-9_@+-][A-Za-z0-9_@+.-]*(?:/[A-Za-z0-9_@+.-]+)+\.[A-Za-z][A-Za-z0-9]{0,7})`)
+var pathRe = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./~@+-])((?:\.{1,2}/|/|\.)?[A-Za-z0-9_@+-][A-Za-z0-9_@+.-]*(?:/[A-Za-z0-9_@+.-]+)+\.[A-Za-z][A-Za-z0-9]{0,7})`)
 
 // Refs returns the file paths cited in text, in order of appearance, without
 // repeats. A path needs a folder part and a known code, config or document
@@ -66,6 +66,10 @@ func plausible(p string) bool {
 	segs := strings.Split(strings.TrimPrefix(p, "/"), "/")
 	for i, s := range segs {
 		if s == ".." {
+			return false
+		}
+		// dependency folders are not the project's own files, and the index skips them
+		if s == "node_modules" || s == "vendor" {
 			return false
 		}
 		// "github.com/x/y.go": a first folder that looks like a domain is a host
@@ -99,7 +103,8 @@ const (
 	Missing
 	// Moved: nothing at that path, but exactly one file with that name exists elsewhere.
 	Moved
-	// Newer: the file is there but was modified after the note was saved.
+	// Newer: the file is there but was modified more than a day after the note
+	// was saved (edits on the same day are the session that wrote the note).
 	// File modification times also change on a fresh clone or a branch
 	// switch, so this is a hint, not proof.
 	Newer
@@ -213,7 +218,7 @@ func Check(root string, refs []string, since time.Time, ix *Index) []Finding {
 		switch {
 		case err == nil:
 			f := Finding{Path: rel, Status: OK}
-			if fi.ModTime().After(since) {
+			if fi.ModTime().After(since.Add(24 * time.Hour)) {
 				f.Status, f.Modified = Newer, fi.ModTime()
 			}
 			out = append(out, f)

@@ -301,7 +301,13 @@ func TestStaleCodeReportsMissingMovedAndChangedFiles(t *testing.T) {
 	runCLI(t, "", "save", "--topic", "d", "Old entry point src/gone.ts is removed")
 	runCLI(t, "", "save", "--topic", "e", "Nothing about files here")
 
-	r := runCLI(t, "", "stale", "--code")
+	// by default modified-after-the-note is not listed: it was mostly noise on real notes
+	d := runCLI(t, "", "stale", "--code")
+	if d.code != 0 || strings.Contains(d.out, "after the note") ||
+		!strings.Contains(d.out, "Checked 5 notes in 1 spaces. 4 cite project files; of those, 1 cite a missing file, 1 a moved one.") {
+		t.Fatalf("default output must leave out changed files:\n%+v", d)
+	}
+	r := runCLI(t, "", "stale", "--code", "--changed")
 	if r.code != 0 {
 		t.Fatalf("%+v", r)
 	}

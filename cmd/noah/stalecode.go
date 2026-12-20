@@ -16,7 +16,7 @@ import (
 // or changed since the note was saved. It only reads names and modification
 // times, changes nothing, and is never run by a hook or an MCP tool: it walks
 // the disk, and a session must not wait for that.
-func (c *cli) staleCode(ctx context.Context, st *store.Store, space, rootFlag string, limit int) error {
+func (c *cli) staleCode(ctx context.Context, st *store.Store, space, rootFlag string, limit int, showChanged bool) error {
 	type target struct{ space, root string }
 	var targets []target
 	if rootFlag != "" {
@@ -84,6 +84,9 @@ func (c *cli) staleCode(ctx context.Context, st *store.Store, space, rootFlag st
 					hit[f.Status] = true
 					lines = append(lines, fmt.Sprintf("  #%-5d %-34s file with that name is now at %s", m.ID, f.Path, f.FoundAt))
 				case coderefs.Newer:
+					if !showChanged {
+						continue
+					}
 					hit[f.Status] = true
 					lines = append(lines, fmt.Sprintf("  #%-5d %-34s changed %s, after the note (%s)", m.ID, f.Path,
 						f.Modified.UTC().Format("2006-01-02"), since.UTC().Format("2006-01-02")))
@@ -116,8 +119,13 @@ func (c *cli) staleCode(ctx context.Context, st *store.Store, space, rootFlag st
 		}
 	}
 
-	fmt.Fprintf(c.out, "\nChecked %d notes in %d spaces. %d cite project files; of those, %d cite a missing file, %d a moved one, %d one modified after the note.\n",
-		sum.notes, sum.spaces, sum.citing, sum.missing, sum.moved, sum.newer)
+	if showChanged {
+		fmt.Fprintf(c.out, "\nChecked %d notes in %d spaces. %d cite project files; of those, %d cite a missing file, %d a moved one, %d one modified after the note.\n",
+			sum.notes, sum.spaces, sum.citing, sum.missing, sum.moved, sum.newer)
+	} else {
+		fmt.Fprintf(c.out, "\nChecked %d notes in %d spaces. %d cite project files; of those, %d cite a missing file, %d a moved one.\n",
+			sum.notes, sum.spaces, sum.citing, sum.missing, sum.moved)
+	}
 	if sum.gone > 0 {
 		fmt.Fprintf(c.out, "%d recorded folders no longer exist.\n", sum.gone)
 	}
@@ -128,6 +136,10 @@ func (c *cli) staleCode(ctx context.Context, st *store.Store, space, rootFlag st
 				len(all)-len(targets), len(all))
 		}
 	}
-	fmt.Fprintln(c.out, "Only the file names and their modification times were read. \"Modified after the note\" is a hint: a fresh clone or a branch switch changes file times too.")
+	if showChanged {
+		fmt.Fprintln(c.out, "Only the file names and their modification times were read. \"Modified after the note\" is a hint: a fresh clone, a git pull or a branch switch changes file times too.")
+	} else {
+		fmt.Fprintln(c.out, "Only the file names were read. Add --changed to also list files modified later than the note (noisy after a git pull or branch switch).")
+	}
 	return nil
 }

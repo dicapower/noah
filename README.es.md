@@ -306,7 +306,7 @@ noah doctor | stale | export | version       mantenimiento
 | `noah search <pregunta>` | `-all` (todos los proyectos), `-kind`, `-limit` (por defecto 8), `-json`, `-space` |
 | `noah context` | `-limit` (por defecto 12), `-max-tokens` (por defecto 1500), `-space` |
 | `noah stale` | `-days` (por defecto 180), `-limit` (por defecto 30), `-space`. Lista notas que nadie usa desde hace meses y notas marcadas con `⚠` |
-| `noah stale -code` | `-root <carpeta>`, `-space`, `-limit`. Experimental, solo informa. Lista notas que citan un archivo (`src/auth/provider.ts`) que ya no está, ahora está en otra carpeta o cambió después de guardar la nota. Ver «Notas que citan archivos» |
+| `noah stale -code` | `-root <carpeta>`, `-space`, `-limit`, `-changed`. Experimental, solo informa. Lista notas que citan un archivo (`src/auth/provider.ts`) que ya no está, ahora está en otra carpeta o cambió después de guardar la nota. Ver «Notas que citan archivos» |
 | `noah export` | `-space`. `noah export > backup.jsonl` guarda todo en JSON lines |
 
 `noah get <id>` muestra una nota completa (incluido por qué está marcada); `noah forget <id>` la borra; `noah move <id> <espacio>` la mueve.
@@ -385,9 +385,9 @@ Los agentes suelen escribir notas como «los roles se comprueban en `src/auth/gu
 
 - **desaparecido**: no existe ningún archivo con esa ruta ni con ese nombre en la carpeta;
 - **movido**: no hay nada en esa ruta, pero existe exactamente un archivo con ese nombre en otro sitio (dice dónde);
-- **cambiado**: el archivo está, pero se modificó después de guardar la nota.
+- **cambiado** (solo con `-changed`): el archivo está, pero se modificó más de un día después de guardar la nota. Desactivado por defecto: en una base de datos real marcó 27 de 35 notas con rutas, sobre todo porque un `git pull` o un cambio de rama toca muchos archivos a la vez.
 
-Solo informa. Lee nombres de archivo y fechas de modificación, nunca el contenido, no ejecuta `git` ni usa la red, y ningún hook ni herramienta MCP lo ejecuta. La carpeta se registra la primera vez que abres el proyecto en Claude Code (después del esquema v6); para revisar un proyecto que aún no la tiene, usa `noah stale -code -space <nombre> -root <carpeta>`. «Cambiado» es un indicio: un clon nuevo o un cambio de rama también cambia las fechas de los archivos. El comando es experimental: aún no sabemos cuántas notas reales señala con utilidad, así que no está conectado a nada automático.
+Solo informa. Lee nombres de archivo y fechas de modificación, nunca el contenido, no ejecuta `git` ni usa la red, y ningún hook ni herramienta MCP lo ejecuta. La carpeta se registra la primera vez que abres el proyecto en Claude Code (después del esquema v6); para revisar un proyecto que aún no la tiene, usa `noah stale -code -space <nombre> -root <carpeta>`. Se ignoran las rutas dentro de `node_modules` y `vendor`. El comando es experimental: aún no sabemos cuántas notas reales señala con utilidad, así que no está conectado a nada automático.
 
 ## Límites conocidos
 
