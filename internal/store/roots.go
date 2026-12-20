@@ -49,3 +49,30 @@ func (s *Store) NoteRoot(ctx context.Context, space, root string) (previous stri
 	}
 	return previous, tx.Commit()
 }
+
+// SpaceRoot is the folder a space was last used from.
+type SpaceRoot struct {
+	Space  string `json:"space"`
+	Root   string `json:"root"`
+	SeenAt int64  `json:"seen_at"` // unix milliseconds
+}
+
+// SpaceRoots lists the folder recorded for each space, in space order. Spaces
+// that have not been opened from a project folder since the record was added
+// (schema v6) are not listed.
+func (s *Store) SpaceRoots(ctx context.Context) ([]SpaceRoot, error) {
+	rows, err := s.r.QueryContext(ctx, `SELECT space, root, seen_at FROM space_roots ORDER BY space`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []SpaceRoot
+	for rows.Next() {
+		var r SpaceRoot
+		if err := rows.Scan(&r.Space, &r.Root, &r.SeenAt); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

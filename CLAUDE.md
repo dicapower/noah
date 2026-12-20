@@ -11,7 +11,7 @@ Persistent memory for AI coding agents. Go, SQLite (FTS5), MCP over stdio. Apach
 
 ## Layout
 
-`cmd/noah` CLI and hooks · `internal/store` SQLite (one writer, read pool, migrations) · `internal/search` FTS candidates + rerank · `internal/query` question → FTS query · `internal/memory` types, rendering, suspicious-content detection · `internal/mcpserver` the six tools · `internal/hook` Claude Code hooks · `internal/importer` Engram import · `internal/secrets` redaction · `internal/embed` optional static-embedding reader.
+`cmd/noah` CLI and hooks · `internal/store` SQLite (one writer, read pool, migrations) · `internal/search` FTS candidates + rerank · `internal/query` question → FTS query · `internal/memory` types, rendering, suspicious-content detection · `internal/mcpserver` the six tools · `internal/hook` Claude Code hooks · `internal/importer` Engram import · `internal/secrets` redaction · `internal/embed` optional static-embedding reader · `internal/coderefs` file paths cited by notes (CLI report only).
 
 ## Rules that must not break
 

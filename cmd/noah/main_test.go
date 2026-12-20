@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 type result struct {
@@ -278,5 +279,67 @@ func TestHookWarnsWhenTwoProjectsShareAFolderName(t *testing.T) {
 	os.WriteFile(filepath.Join(b, ".noah"), []byte("app-play\n"), 0o644)
 	if r := runCLI(t, cwdJSON(b, ""), "hook", "session-start"); strings.Contains(r.out, "noah notice") {
 		t.Fatalf(".noah must resolve the collision: %s", r.out)
+	}
+}
+
+func TestStaleCodeReportsMissingMovedAndChangedFiles(t *testing.T) {
+	proj := env(t)
+	// the hook records the project folder, as it does when you open the project in Claude Code
+	runCLI(t, cwdJSON(proj, ""), "hook", "session-start")
+	write := func(rel string, mod time.Time) {
+		p := filepath.Join(proj, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte("x"), 0o644)
+		os.Chtimes(p, mod, mod)
+	}
+	write("src/ok.ts", time.Now().Add(-48*time.Hour))
+	write("src/changed.ts", time.Now().Add(48*time.Hour))
+	write("lib/moved/here.ts", time.Now().Add(-48*time.Hour))
+	runCLI(t, "", "save", "--topic", "a", "Auth is in src/ok.ts")
+	runCLI(t, "", "save", "--topic", "b", "Roles live in src/changed.ts")
+	runCLI(t, "", "save", "--topic", "c", "Helper was in src/old/here.ts")
+	runCLI(t, "", "save", "--topic", "d", "Old entry point src/gone.ts is removed")
+	runCLI(t, "", "save", "--topic", "e", "Nothing about files here")
+
+	r := runCLI(t, "", "stale", "--code")
+	if r.code != 0 {
+		t.Fatalf("%+v", r)
+	}
+	for _, want := range []string{
+		"src/changed.ts", "after the note",
+		"src/old/here.ts", "now at lib/moved/here.ts",
+		"src/gone.ts", "not found anywhere in the folder",
+		"Checked 5 notes in 1 spaces. 4 cite project files; of those, 1 cite a missing file, 1 a moved one, 1 one modified after the note.",
+	} {
+		if !strings.Contains(r.out, want) {
+			t.Errorf("missing %q in:\n%s", want, r.out)
+		}
+	}
+	if strings.Contains(r.out, "src/ok.ts  ") {
+		t.Errorf("an unchanged file must not be listed:\n%s", r.out)
+	}
+	// it only reports: nothing was deleted or edited
+	if s := runCLI(t, "", "context"); !strings.Contains(s.out, "src/gone.ts") {
+		t.Errorf("stale --code must not change notes:\n%s", s.out)
+	}
+}
+
+func TestStaleCodeWithRootChecksOneSpaceAndSaysWhatIsMissing(t *testing.T) {
+	proj := env(t)
+	runCLI(t, "", "save", "Config is in cfg/app.yaml")
+	// no hook has run, so no folder is recorded: the plain command says so
+	r := runCLI(t, "", "stale", "--code")
+	if !strings.Contains(r.out, "Checked 0 notes in 0 spaces") || !strings.Contains(r.out, "have no recorded folder yet") {
+		t.Fatalf("%s", r.out)
+	}
+	r = runCLI(t, "", "stale", "--code", "--root", proj)
+	if !strings.Contains(r.out, "cfg/app.yaml") || !strings.Contains(r.out, "1 cite a missing file") {
+		t.Fatalf("%s", r.out)
+	}
+	// a folder that no longer exists is skipped, not an error
+	runCLI(t, cwdJSON(proj, ""), "hook", "session-start")
+	os.RemoveAll(proj)
+	if r := runCLI(t, "", "stale", "--code"); r.code != 0 || !strings.Contains(r.out, "folder not found, skipped") {
+		t.Fatalf("%+v", r)
 	}
 }
