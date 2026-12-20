@@ -152,3 +152,9 @@ func TestSameDayEditsAreNotNewer(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestRefsIgnoresElidedPaths(t *testing.T) {
+	if got := Refs("see lib/features/business/.../subscription_actions.dart"); len(got) != 0 {
+		t.Fatalf("an elided path is not a file: %v", got)
+	}
+}
